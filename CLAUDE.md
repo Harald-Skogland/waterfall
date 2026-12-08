@@ -15,6 +15,11 @@
   - `dist/artifact.html`: the same page without a skeleton. **Publish this one as the Claude artifact.**
 - Commit `dist/` after every build.
 
+## Last-updated timestamp
+- The header shows `<snapshot> · <d Mon YYYY HH:MM>` (local 24-hour time). `scripts/build.py` fills the `__UPDATED__` marker from `src/updated.txt`.
+- A local build moves the stamp to now only if the page changed since the last build; a rebuild with no change keeps it. The user wants it to move with every change (8 Dec 2026), so always build locally after a change and commit `src/updated.txt` with `dist/`.
+- The GitHub Pages workflow (`GITHUB_ACTIONS` set) reuses the committed stamp, so both copies show the same time.
+
 ## Local preview
 `.claude/launch.json` in `/Users/haraldskogland/claude-projects/navigation` has a `waterfall` entry: `python3 -m http.server 4175` serving `dist/`. Start it with the preview tool (`preview_start {name: "waterfall"}`) after building; the browser pane can't drive `file://` pages.
 
@@ -29,7 +34,7 @@
 ## Refreshing the data from Figma
 **Fast route: Figma REST API** (one read-only request, straight to a file). It needs a personal access token with only the `file_variables:read` scope, which the user keeps in `~/claude-projects/__f-tok/`. Ask the user before using it, never print it, and expect it to expire.
 1. Fetch `https://api.figma.com/v1/files/Km9gQRwloRaz27Js15EOlH/variables/local` with the `X-Figma-Token` header into a scratch `vars.json`.
-2. `node scripts/export-rest.js <scratch>/vars.json <scratch>/exp`, then `node scripts/convert-export.js <scratch>/exp "Gaia UI Kit 2.0 · G2 branch · <date> <HH:MM>"` (the fetch time, local 24-hour clock).
+2. `node scripts/export-rest.js <scratch>/vars.json <scratch>/exp`, then `node scripts/convert-export.js <scratch>/exp "Gaia UI Kit 2.0 · G2 branch"` (no date: the header adds the last-updated time itself).
 
 **Fallback: Figma MCP** (slow: every row passes through the conversation).
 1. Load the `figma-use` skill.
@@ -121,7 +126,7 @@ The export is read only. **Never change variables in Figma as part of work on th
 - "Show all connections" has no hotkey and is off by default.
 
 **Problems page**
-- Two groups: **Problems and Overview** first (the three checks, then **Variables used** and **Variables omitted**: one card per Figma collection with variable counts by type, modes and publishing; data in `WATERFALL.C`, written by `export-rest.js` as `collections.json` and kept by `convert-export.js`), then **Notes**. Notes are listed for reference and are not issues. "Mapped tokens that skip Alias" (split into "… in Light mode" then "… in Dark mode"; a token can be in both) lives under Notes, with a neutral grey count and a neutral "skips alias" tag in the trace panel. The "Utility … use the same values in Light and Dark" Notes section (the user's known inconsistency for utility red/orange/green/purple, `KNOWN_DARK_SAME`) names the matching hues itself and is hidden when none match; in the G2 data none do. Those tokens are left out of Dark = Light; the user calls it a known inconsistency, so don't suggest fixing it. "Aliases not used by any mapped token" is split the same way, Light mode first, then Dark mode (reach is followed per mode). It is a Notes section too (neutral "not used by mapped" tag in the trace panel).
+- Two groups: **Problems and Overview** first (the three checks, then **Variables used** and **Variables omitted**: one card per Figma collection with variable counts by type, modes and publishing; data in `WATERFALL.C`, written by `export-rest.js` as `collections.json` and kept by `convert-export.js`), then **Notes**. Notes are listed for reference and are not issues. "Mapped tokens that skip Alias" (one section with a Light mode, then a Dark mode subsection; a token can be in both; the section count is unique tokens) lives under Notes, with a neutral grey count and a neutral "skips alias" tag in the trace panel. The "Utility … use the same values in Light and Dark" Notes section (the user's known inconsistency for utility red/orange/green/purple, `KNOWN_DARK_SAME`) names the matching hues itself and is hidden when none match; in the G2 data none do. Those tokens are left out of Dark = Light; the user calls it a known inconsistency, so don't suggest fixing it. "Aliases not used by any mapped token" has the same Light mode / Dark mode subsections (reach is followed per mode). It is a Notes section too (neutral "not used by mapped" tag in the trace panel).
 - One long page scroll, with no scrolling inside sections.
 - Tokens appear in cards per folder that wrap responsively; duplicate code syntax gets one card per shared value.
 - "Foundation colors not used" is not a problem, so it's not listed.

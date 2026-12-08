@@ -200,6 +200,9 @@ button, input { font: inherit; color: inherit; }
 .prob { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
 .prob header { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
 .prob p { margin: 0; color: var(--muted); max-width: 75ch; }
+.psub { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.psub header { display: flex; gap: 8px; align-items: baseline; }
+.psub h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .prob .feeds { max-height: none; overflow: visible; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; align-items: start; }
 .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 10px 8px; display: grid; gap: 1px; min-width: 0; background: var(--panel); }
@@ -441,8 +444,7 @@ button, input { font: inherit; color: inherit; }
   // Problems page: two groups, Problems and Overview first (the checks, then Variables used / omitted), then Notes (listed for reference, not issues)
   function problems() { const P = [], N = [];
     const all = MK;
-    N.push(["Mapped tokens that skip Alias in Light mode", "note", all.filter(k => flagsM[k].skipL), "In Light mode these point straight at a foundation color or a raw value instead of an alias. Listed for reference; not treated as a problem."]);
-    N.push(["Mapped tokens that skip Alias in Dark mode", "note", all.filter(k => flagsM[k].skipD), "In Dark mode these point straight at a foundation color or a raw value instead of an alias. Listed for reference; not treated as a problem."]);
+    N.push(["Mapped tokens that skip Alias", "note", [["Light mode", all.filter(k => flagsM[k].skipL)], ["Dark mode", all.filter(k => flagsM[k].skipD)]], "These point straight at a foundation color or a raw value instead of an alias, per mode; a token can be in both. Listed for reference; not treated as a problem.", "modes"]);
     const utilSame = all.filter(k => UTIL_SAME.test(nameOf(k)) && flagsM[k].same);
     const hues = [...new Set(utilSame.map(k => /utility\/([a-z]+)/.exec(nameOf(k))[1]))];
     const hueList = hues.length > 1 ? hues.slice(0, -1).join(", ") + " and " + hues[hues.length - 1] : hues.join("");
@@ -451,8 +453,7 @@ button, input { font: inherit; color: inherit; }
     const dup = Object.entries(csMap).filter(([, l]) => l.length > 1);
     P.push(["Duplicate code syntax", "info", dup.flatMap(([, l]) => l), dup.length ? dup.length + " code syntax values are used by more than one variable: " + dup.map(([c]) => c).join(", ") + "." : "No code syntax value is used by more than one variable."]);
     P.push(["Mapped tokens without code syntax", "info", all.filter(k => flagsM[k].nocs), "Web, Android or iOS code syntax is missing (any one of the three counts)."]);
-    N.push(["Aliases not used by any mapped token in Light mode", "note", [...AG, ...AM].filter(k => !usedL.has(k)), "No mapped token's Light value reaches these, directly or through another alias."]);
-    N.push(["Aliases not used by any mapped token in Dark mode", "note", [...AG, ...AM].filter(k => !usedD.has(k)), "No mapped token's Dark value reaches these, directly or through another alias."]);
+    N.push(["Aliases not used by any mapped token", "note", [["Light mode", [...AG, ...AM].filter(k => !usedL.has(k))], ["Dark mode", [...AG, ...AM].filter(k => !usedD.has(k))]], "No mapped token's value in that mode reaches these, directly or through another alias.", "modes"]);
     // Overview: which Figma collections the waterfall reads, and which it leaves out
     const ORDER = ["foundation", "alias", "mapped"], C = D.C || [];
     const usedC = C.filter(c => c[8]).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])), omitC = C.filter(c => !c[8]).sort((a, b) => a[0].localeCompare(b[0]));
@@ -472,7 +473,10 @@ button, input { font: inherit; color: inherit; }
       const rows = [plural(total, "variable") + (kinds.length ? ": " + kinds.join(", ") : ""), (modes.includes(",") ? "Modes: " : "Mode: ") + modes,
         used ? (color === total ? "All shown" : plural(color, "color variable") + " shown, " + (total - color) + " left out") : "Not shown", hidden ? "Hidden from publishing" : "Published"];
       return `<div class="card coll"><h3 title="${esc(name)}">${esc(name)}</h3>${rows.map(r => `<div class="kv1">${esc(r)}</div>`).join("")}</div>`; };
-    const section = ([t, lv, keys, txt, kind]) => { const cards = !keys.length ? '<span class="muted">None</span>' : kind === "coll" ? keys.map(collCard).join("") : t === "Duplicate code syntax" ? dup.map(([c, l]) => card(c, l)).join("") : byFolder(keys).join("");
+    const subs = parts => parts.map(([label, ks]) => `<div class="psub"><header><h3>${esc(label)}</h3><span class="flag note">${ks.length}</span></header><div class="cards">${ks.length ? byFolder(ks).join("") : '<span class="muted">None</span>'}</div></div>`).join("");
+    const section = ([t, lv, keys, txt, kind]) => { if (kind === "modes") { const n = new Set(keys.flatMap(([, ks]) => ks)).size;
+        return `<section class="prob"><header><h2>${esc(t)}</h2><span class="flag ${lv}">${n}</span></header><p>${esc(txt)}</p>${subs(keys)}</section>`; }
+      const cards = !keys.length ? '<span class="muted">None</span>' : kind === "coll" ? keys.map(collCard).join("") : t === "Duplicate code syntax" ? dup.map(([c, l]) => card(c, l)).join("") : byFolder(keys).join("");
       return `<section class="prob"><header><h2>${esc(t)}</h2><span class="flag ${lv}">${keys.length}</span></header><p>${esc(txt)}</p><div class="cards">${cards}</div></section>`; };
     $("#v-problems").innerHTML = G.map(([title, list]) => `<div class="pgroup"><h2 class="pghead">${esc(title)}</h2>${list.map(section).join("")}</div>`).join(""); }
 
@@ -622,7 +626,7 @@ button, input { font: inherit; color: inherit; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawLinks());
 
   $("#darkmode").checked = mode === "dark";
-  $("#snap").textContent = D.snapshot + " · color variables only · read-only snapshot of the Variables panel";
+  $("#snap").textContent = D.snapshot + " · " + "__UPDATED__" + " · color variables only · read-only snapshot of the Variables panel";
   renderProblems(); buildFall(); onHash();
   select(MK.find(k => nameOf(k) === "components/button/primary/surface") || null, false);
 })();

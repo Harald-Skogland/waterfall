@@ -24,6 +24,24 @@ if "/*CODESYNTAX*/" not in template:
 # code first: data.js is generated and must never be scanned for the code marker
 page = template.replace("/*CODESYNTAX*/", codesyntax, 1).replace("/*DATA*/", data, 1)
 
+# "Last updated" stamp in the header (local 24-hour time). It moves only when the
+# page itself changed since the last build, so a rebuild with no change keeps it.
+# The GitHub Pages workflow (GITHUB_ACTIONS set) never moves it: it reuses the
+# committed stamp, so the public page and the artifact show the same time.
+if "__UPDATED__" not in page:
+    raise SystemExit("src/template.html is missing the __UPDATED__ marker")
+import os, time
+stamp_file = ROOT / "src" / "updated.txt"
+stamp = stamp_file.read_text().strip() if stamp_file.exists() else ""
+prev = ROOT / "dist" / "artifact.html"
+if not os.environ.get("GITHUB_ACTIONS"):
+    changed = not prev.exists() or not stamp or prev.read_text() != page.replace("__UPDATED__", stamp, 1)
+    if changed:
+        t = time.localtime()
+        stamp = f"{t.tm_mday} {time.strftime('%b %Y %H:%M', t)}"
+        stamp_file.write_text(stamp + "\n")
+page = page.replace("__UPDATED__", stamp, 1)
+
 # Same skeleton and reset the artifact host provides, so both builds look alike.
 SKELETON_HEAD = """<!doctype html>
 <html lang="en">
