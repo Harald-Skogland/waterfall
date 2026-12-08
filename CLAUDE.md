@@ -29,7 +29,7 @@
 ## Refreshing the data from Figma
 **Fast route: Figma REST API** (one read-only request, straight to a file). It needs a personal access token with only the `file_variables:read` scope, which the user keeps in `~/claude-projects/__f-tok/`. Ask the user before using it, never print it, and expect it to expire.
 1. Fetch `https://api.figma.com/v1/files/Km9gQRwloRaz27Js15EOlH/variables/local` with the `X-Figma-Token` header into a scratch `vars.json`.
-2. `node scripts/export-rest.js <scratch>/vars.json <scratch>/exp`, then `node scripts/convert-export.js <scratch>/exp "Gaia UI Kit 2.0 · G2 branch · <date>"`.
+2. `node scripts/export-rest.js <scratch>/vars.json <scratch>/exp`, then `node scripts/convert-export.js <scratch>/exp "Gaia UI Kit 2.0 · G2 branch · <date> <HH:MM>"` (the fetch time, local 24-hour clock).
 
 **Fallback: Figma MCP** (slow: every row passes through the conversation).
 1. Load the `figma-use` skill.
