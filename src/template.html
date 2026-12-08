@@ -316,7 +316,7 @@ button, input { font: inherit; color: inherit; }
     if (d && !d.raw) edges.push({ from: srcKey(d, true), to: "D" + i, m: "D" }); });
   const inMode = (e, mode) => e.m !== "D" || mode === "dark";
   // reachability (any mode) for fading
-  const used = new Set(); T.M.forEach((m, i) => { used.add("M" + i); used.add("D" + i); [[m[1], false], [m[2], true]].forEach(([r, dk]) => chain(r, dk).steps.forEach(s => typeof s === "string" && used.add(s))); });
+  const used = new Set(), usedL = new Set(), usedD = new Set(); T.M.forEach((m, i) => { used.add("M" + i); used.add("D" + i); [[m[1], false, usedL], [m[2], true, usedD]].forEach(([r, dk, set]) => chain(r, dk).steps.forEach(s => typeof s === "string" && (used.add(s), set.add(s)))); });
   // flags
   const norm = s => s.replace(/^var\((.*)\)$/, "$1");
   const csMap = {}; T.M.forEach((m, i) => m[3] && (csMap[norm(m[3])] = csMap[norm(m[3])] || []).push("M" + i)); T.A.forEach((a, i) => a[2] && (csMap[norm(a[2])] = csMap[norm(a[2])] || []).push("A" + i));
@@ -325,7 +325,7 @@ button, input { font: inherit; color: inherit; }
   const sameAt = (i, g = 0) => { const m = T.M[i]; if (m[1] !== m[2]) return false; const p = parse(m[1]); return !(p && p.t === "M") || (g < 12 && sameAt(p.i, g + 1)); };
   // utility red/orange/green/purple: known Dark = Light, listed under Notes instead of Problems
   const UTIL_SAME = window.CodeSyntax.KNOWN_DARK_SAME; // one definition, shared with the Code syntax output
-  const flagsM = {}; T.M.forEach((m, i) => flagsM["M" + i] = flagsM["D" + i] = { same: sameAt(i), skip: skips(m[1]) || skips(m[2]), nocs: [[m[3], "Web"], [m[7], "Android"], [m[8], "iOS"]].filter(([c]) => !c).map(([, p]) => p).join(", "), dup: !!m[3] && csMap[norm(m[3])].length > 1 });
+  const flagsM = {}; T.M.forEach((m, i) => flagsM["M" + i] = flagsM["D" + i] = { same: sameAt(i), skip: skips(m[1]) || skips(m[2]), skipL: skips(m[1]), skipD: skips(m[2]), nocs: [[m[3], "Web"], [m[7], "Android"], [m[8], "iOS"]].filter(([c]) => !c).map(([, p]) => p).join(", "), dup: !!m[3] && csMap[norm(m[3])].length > 1 });
 
   // ---------- columns ----------
   function groups(keys, sortNum) { const root = { leaves: [], kids: new Map() };
@@ -408,7 +408,7 @@ button, input { font: inherit; color: inherit; }
   function feedsHtml(k) { const list = edges.filter(e => e.from === k).map(e => e.to); const uniq = [...new Set(list)];
     if (!uniq.length) return `<span class="muted">Nothing references this.</span>`;
     return `<div class="feeds">` + uniq.map(x => `<button type="button" data-k="${x}">${sw(val[x].css)}<span>${x[0] === "D" ? "M" : x[0]} · ${esc(nameOf(x))}${x[0] === "D" ? " (Dark)" : ""}</span></button>`).join("") + `</div>`; }
-  const flagHtml = (f, k) => [f.skip && '<span class="flag note">skips alias</span>', f.same && (UTIL_SAME.test(nameOf(k)) ? '<span class="flag note">Dark = Light (known)</span>' : '<span class="flag warn">Dark = Light</span>'), f.dup && '<span class="flag info">dup code syntax</span>', f.nocs && `<span class="flag info">no ${esc(f.nocs)} code syntax</span>`].filter(Boolean).join("");
+  const flagHtml = (f, k) => [f.skip && `<span class="flag note">skips alias${f.skipL && f.skipD ? "" : f.skipL ? " in Light" : " in Dark"}</span>`, f.same && (UTIL_SAME.test(nameOf(k)) ? '<span class="flag note">Dark = Light (known)</span>' : '<span class="flag warn">Dark = Light</span>'), f.dup && '<span class="flag info">dup code syntax</span>', f.nocs && `<span class="flag info">no ${esc(f.nocs)} code syntax</span>`].filter(Boolean).join("");
   // description, scope, hide from publishing, code syntax (Web, Android, iOS)
   function metaHtml(k) { const m = metaOf(k), none = '<span class="muted">None</span>';
     const sc = m.scopes ? m.scopes.split(",").map(x => `<span class="chip">${esc(SCOPE_LABEL[x] || x)}</span>`).join("") : none;
@@ -433,14 +433,16 @@ button, input { font: inherit; color: inherit; }
       h += metaHtml(k);
       const rl = [...rt.nodes].filter(x => x[0] === "M").length, rd = [...rt.nodes].filter(x => x[0] === "D").length;
       h += `<div class="kv"><div class="eyebrow">Feeds directly</div>${feedsHtml(k)}</div><div class="kv"><div class="eyebrow">Ends up in</div><div>${rl} mapped token${rl === 1 ? "" : "s"} in Light${mode === "dark" ? ` · ${rd} in Dark` : ""}</div></div>`;
-      if (!used.has(k)) h += `<div class="flags"><span class="flag note">not used by mapped</span></div>`;
+      if (!usedL.has(k) || !usedD.has(k)) h += `<div class="flags"><span class="flag note">not used by mapped${!used.has(k) ? "" : !usedL.has(k) ? " in Light" : " in Dark"}</span></div>`;
     }
     el.innerHTML = h; el.scrollTop = 0; }
 
   // ---------- problems ----------
   // Problems page: two groups, Problems and Overview first (the checks, then Variables used / omitted), then Notes (listed for reference, not issues)
   function problems() { const P = [], N = [];
-    const all = MK; N.push(["Mapped tokens that skip Alias", "note", all.filter(k => flagsM[k].skip), "These point straight at a foundation color or a raw value in Light or Dark instead of an alias. Listed for reference; not treated as a problem."]);
+    const all = MK;
+    N.push(["Mapped tokens that skip Alias in Light mode", "note", all.filter(k => flagsM[k].skipL), "In Light mode these point straight at a foundation color or a raw value instead of an alias. Listed for reference; not treated as a problem."]);
+    N.push(["Mapped tokens that skip Alias in Dark mode", "note", all.filter(k => flagsM[k].skipD), "In Dark mode these point straight at a foundation color or a raw value instead of an alias. Listed for reference; not treated as a problem."]);
     const utilSame = all.filter(k => UTIL_SAME.test(nameOf(k)) && flagsM[k].same);
     const hues = [...new Set(utilSame.map(k => /utility\/([a-z]+)/.exec(nameOf(k))[1]))];
     const hueList = hues.length > 1 ? hues.slice(0, -1).join(", ") + " and " + hues[hues.length - 1] : hues.join("");
@@ -449,7 +451,8 @@ button, input { font: inherit; color: inherit; }
     const dup = Object.entries(csMap).filter(([, l]) => l.length > 1);
     P.push(["Duplicate code syntax", "info", dup.flatMap(([, l]) => l), dup.length ? dup.length + " code syntax values are used by more than one variable: " + dup.map(([c]) => c).join(", ") + "." : "No code syntax value is used by more than one variable."]);
     P.push(["Mapped tokens without code syntax", "info", all.filter(k => flagsM[k].nocs), "Web, Android or iOS code syntax is missing (any one of the three counts)."]);
-    N.push(["Aliases not used by any mapped token", "note", [...AG, ...AM].filter(k => !used.has(k)), "Nothing in Mapped reaches these, directly or through another alias."]);
+    N.push(["Aliases not used by any mapped token in Light mode", "note", [...AG, ...AM].filter(k => !usedL.has(k)), "No mapped token's Light value reaches these, directly or through another alias."]);
+    N.push(["Aliases not used by any mapped token in Dark mode", "note", [...AG, ...AM].filter(k => !usedD.has(k)), "No mapped token's Dark value reaches these, directly or through another alias."]);
     // Overview: which Figma collections the waterfall reads, and which it leaves out
     const ORDER = ["foundation", "alias", "mapped"], C = D.C || [];
     const usedC = C.filter(c => c[8]).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])), omitC = C.filter(c => !c[8]).sort((a, b) => a[0].localeCompare(b[0]));
