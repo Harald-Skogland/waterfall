@@ -3,7 +3,7 @@
 // Usage:  node scripts/convert-export.js <folder with F.txt A.txt M1.txt M2.txt> [snapshot label]
 //
 // - Resolves every "@<variable id>" ref to an F<i> / A<i> / M<i> index (with "@<pct>" for opacity).
-// - Keeps descriptions from the current src/data.js, matched by name.
+// - Keeps descriptions from the current src/data.js, matched by name; tokens without one get the Figma description.
 // - Prints what changed in resolved Light/Dark colors and code syntax, compared with the current data.js.
 const fs = require("fs"), path = require("path");
 const dir = process.argv[2];
@@ -35,8 +35,8 @@ const aDesc = Object.fromEntries(OLD.A.map(r => [r[0], r[3]])), mDesc = Object.f
 // (the first columns keep their old positions so the page code stays simple)
 const NEW = {
   F: Fx.map(r => [r[1], "#" + r[2], r[3], r[4], r[6], r[7], r[5]]),
-  A: Ax.map(r => [r[1], ref(r[2]), r[5], aDesc[r[1]] ?? "", r[3], r[4], r[6], r[7]]),
-  M: Mx.map(r => [r[1], ref(r[2]), ref(r[3]), r[6], mDesc[r[1]] ?? "", r[4], r[5], r[7], r[8]]),
+  A: Ax.map(r => [r[1], ref(r[2]), r[5], aDesc[r[1]] || r[8] || "", r[3], r[4], r[6], r[7]]),
+  M: Mx.map(r => [r[1], ref(r[2]), ref(r[3]), r[6], mDesc[r[1]] || r[9] || "", r[4], r[5], r[7], r[8]]),
 };
 
 // resolved color of a ref; dark = follow mapped sources through their Dark value

@@ -1,4 +1,5 @@
 <title>Scarlet Token Waterfall</title>
+<meta name="claude:search" content="An interactive left-to-right map of a design system's color variables, from Foundation through Alias to Mapped and Components. Click a token to light up its route, read its values and code syntax in a side panel, copy Web, Android or iOS code, and check a Problems page for rule breaks. Also called a token waterfall, color token graph or design token explorer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -284,7 +285,7 @@ button, input { font: inherit; color: inherit; }
 /*CODESYNTAX*/
 (function () {
   const D = window.WATERFALL, T = { F: D.F, A: D.A, M: D.M };
-  const GENERIC = /^(primary|secondary|neutral|basic)\//;
+  const GENERIC = /^(primary|secondary|tertiary|neutral|red|basic)\//;
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const TIER = { F: "Foundation", A: "Alias", M: "Mapped", D: "Mapped · Dark" };
@@ -438,10 +439,13 @@ button, input { font: inherit; color: inherit; }
   // Problems page: two groups, Problems first, then Notes (listed for reference, not issues)
   function problems() { const P = [], N = [];
     const all = MK; N.push(["Mapped tokens that skip Alias", "note", all.filter(k => flagsM[k].skip), "These point straight at a foundation color or a raw value in Light or Dark instead of an alias. Listed for reference; not treated as a problem."]);
-    N.push(["Utility red, orange, green and purple use the same values in Light and Dark", "note", all.filter(k => UTIL_SAME.test(nameOf(k)) && flagsM[k].same), "A known inconsistency: these utility colors have no Dark values yet, so Dark is the same as Light. They are not counted under Dark = Light."]);
+    const utilSame = all.filter(k => UTIL_SAME.test(nameOf(k)) && flagsM[k].same);
+    const hues = [...new Set(utilSame.map(k => /utility\/([a-z]+)/.exec(nameOf(k))[1]))];
+    const hueList = hues.length > 1 ? hues.slice(0, -1).join(", ") + " and " + hues[hues.length - 1] : hues.join("");
+    if (utilSame.length) N.push([`Utility ${hueList} ${hues.length > 1 ? "use" : "uses"} the same values in Light and Dark`, "note", utilSame, "A known inconsistency: these utility colors have no Dark values yet, so Dark is the same as Light. They are not counted under Dark = Light."]);
     P.push(["Dark = Light", "warn", all.filter(k => flagsM[k].same && !UTIL_SAME.test(nameOf(k))), "Dark points at the same source as Light, so these tokens do not change in Dark mode."]);
     const dup = Object.entries(csMap).filter(([, l]) => l.length > 1);
-    P.push(["Duplicate code syntax", "info", dup.flatMap(([, l]) => l), dup.length + " code syntax values are used by more than one variable: " + dup.map(([c]) => c).join(", ") + "."]);
+    P.push(["Duplicate code syntax", "info", dup.flatMap(([, l]) => l), dup.length ? dup.length + " code syntax values are used by more than one variable: " + dup.map(([c]) => c).join(", ") + "." : "No code syntax value is used by more than one variable."]);
     P.push(["Mapped tokens without code syntax", "info", all.filter(k => flagsM[k].nocs), "No WEB code syntax is set."]);
     N.push(["Aliases not used by any mapped token", "note", [...AG, ...AM].filter(k => !used.has(k)), "Nothing in Mapped reaches these, directly or through another alias."]);
     return [["Problems", P], ["Notes", N]]; }

@@ -1,13 +1,14 @@
 # Scarlet Token Waterfall: notes for Claude
 
 ## What this is
-- **The page:** a single-file web page that visualises the color variables of the Figma file **Gaia UI Kit – Scarlet Playground** (fileKey `oCjWQuQcYhos1Y9iW77TVs`, main branch, called "playground" by the user).
+- **The page:** a single-file web page that visualises the color variables of **Gaia UI Kit 2.0, G2 branch** (branch key `Km9gQRwloRaz27Js15EOlH` of file `oCjWQuQcYhos1Y9iW77TVs`). Switched from the Playground main branch on 8 Dec 2026; only this branch matters now.
 - **Where it's published:** as a private Claude artifact at https://claude.ai/artifact/6eiHzXXDcqcrCyyFPAsk3X. Republish to that URL; never create a new artifact for updates.
 - **Who it's for:** the user (Harald, UX / design-system owner for Scarlet) and the Scarlet team.
 
 ## Files
 - `src/template.html`: the whole page (CSS tokens, markup, app script) with a `/*DATA*/` marker. **Edit this, not dist.**
-- `src/codesyntax.js`: the pure generator behind the Code syntax page (`buildModel`, `resolve`, `namesLines`, `defLines`, `darkKeys`, `duplicates`, `toText`). It has no DOM. The build inlines it at the `/*CODESYNTAX*/` marker. Tests: `node --test tests/*.test.js` (run before building).
+- `src/codesyntax.js`: the pure generator behind the Code syntax page (`buildModel`, `resolve`, `namesLines`, `defLines`, `darkKeys`, `duplicates`, `toText`). It has no DOM. The build inlines it at the `/*CODESYNTAX*/` marker. Tests: `node --test tests/*.test.js` (run before building; not `node --test tests/`, which also picks up the fixture).
+- `tests/fixture-data.js`: a frozen copy of the 6 Nov 2026 Playground data. The tests run against it, not `src/data.js`, so data refreshes never break them.
 - `src/data.js`: `window.WATERFALL = { snapshot, F, A, M }`. The row formats are documented at the top of `scripts/export-figma.js`.
 - `scripts/build.py`: run `python3 scripts/build.py` to produce two files.
   - `dist/index.html`: the standalone page for GitHub Pages, with a doctype, charset and base styles. The page needs `[hidden]{display:none!important}` from that base.
@@ -22,18 +23,23 @@
 2. Run `node --test tests/*.test.js`, then `python3 scripts/build.py`.
 3. Syntax-check the script:
    `node -e "const s=require('fs').readFileSync('dist/index.html','utf8');new Function(s.split('<script>')[1].split('</script>')[0]);console.log('ok')"`
-4. Publish `dist/artifact.html` with the Artifact tool, passing `url: https://claude.ai/artifact/6eiHzXXDcqcrCyyFPAsk3X`. From a new conversation, read the artifact first.
+4. Publish `dist/index.html` as `index.html` to the artifact (slug `2dc1a915-5e93-4bc4-8c63-88601716583e`) with the claude-artifacts `publish_files` tool, after `list_files` for the current version. If the session can't attach files from this folder, copy `dist/index.html` to the scratchpad first.
 5. Commit and push.
 
 ## Refreshing the data from Figma
+**Fast route: Figma REST API** (one read-only request, straight to a file). It needs a personal access token with only the `file_variables:read` scope, which the user keeps in `~/claude-projects/__f-tok/`. Ask the user before using it, never print it, and expect it to expire.
+1. Fetch `https://api.figma.com/v1/files/Km9gQRwloRaz27Js15EOlH/variables/local` with the `X-Figma-Token` header into a scratch `vars.json`.
+2. `node scripts/export-rest.js <scratch>/vars.json <scratch>/exp`, then `node scripts/convert-export.js <scratch>/exp "Gaia UI Kit 2.0 · G2 branch · <date>"`.
+
+**Fallback: Figma MCP** (slow: every row passes through the conversation).
 1. Load the `figma-use` skill.
-2. Run `scripts/export-figma.js` with `use_figma` on `oCjWQuQcYhos1Y9iW77TVs`, four times, with `PART` set to `F`, `A`, `M1` and `M2`.
+2. Run `scripts/export-figma.js` with `use_figma` on `Km9gQRwloRaz27Js15EOlH`, four times, with `PART` set to `F`, `A`, `M1` and `M2`.
    - Each call reads one collection, variable by variable, by ID. **Don't go back to `getLocalVariablesAsync()` over the whole file**: on this file those heavy calls fail at random with "The connector's server returned an error".
-   - Only foundation, alias and mapped are read. `.admin`, `.responsive`, `.AG Grid adapter` and `corner radius` are ignored until the user says otherwise.
+   - Only foundation, alias and mapped are read. `.admin`, `.responsive`, `.AG Grid adapter`, `.unused` and `corner radius` are ignored until the user says otherwise.
 3. Save the four results as `F.txt`, `A.txt`, `M1.txt`, `M2.txt` in one scratch folder.
 4. Run `node scripts/convert-export.js <folder> "Gaia UI Kit – Scarlet Playground · <date>"`.
    - It resolves IDs to `F<i>` / `A<i>` / `M<i>` refs, keeps descriptions from the current `src/data.js` by name, writes `src/data.js`, and prints every resolved-color, code-syntax and name change.
-   - Descriptions for new tokens come in empty; fill them in by hand if needed.
+   - Tokens with no description in `src/data.js` get their Figma description (both export routes carry it as the last field).
 5. Build and publish.
 
 **Verifying a local copy against Figma:** compare an order-independent fingerprint (hash of the rows sorted), and take the order separately as a list of variable ids. A few Mapped pairs (e.g. `icon/link` / `doc/spacing`) swap places in `variableIds` after unrelated writes, probably tied sort keys, so an order-dependent fingerprint gives false mismatches.
@@ -114,7 +120,7 @@ The export is read only. **Never change variables in Figma as part of work on th
 - "Show all connections" has no hotkey and is off by default.
 
 **Problems page**
-- Two groups: **Problems** first, then **Notes**. Notes are listed for reference and are not issues. "Mapped tokens that skip Alias" lives under Notes, with a neutral grey count and a neutral "skips alias" tag in the trace panel. "Utility red, orange, green and purple use the same values in Light and Dark" is also a Notes section (20 tokens: 8 in Mapped utility, 12 in components/utility). Those tokens are left out of Dark = Light; the user calls it a known inconsistency, so don't suggest fixing it. "Aliases not used by any mapped token" is a Notes section too (neutral "not used by mapped" tag in the trace panel).
+- Two groups: **Problems** first, then **Notes**. Notes are listed for reference and are not issues. "Mapped tokens that skip Alias" lives under Notes, with a neutral grey count and a neutral "skips alias" tag in the trace panel. The "Utility … use the same values in Light and Dark" Notes section (the user's known inconsistency for utility red/orange/green/purple, `KNOWN_DARK_SAME`) names the matching hues itself and is hidden when none match; in the G2 data none do. Those tokens are left out of Dark = Light; the user calls it a known inconsistency, so don't suggest fixing it. "Aliases not used by any mapped token" is a Notes section too (neutral "not used by mapped" tag in the trace panel).
 - One long page scroll, with no scrolling inside sections.
 - Tokens appear in cards per folder that wrap responsively; duplicate code syntax gets one card per shared value.
 - "Foundation colors not used" is not a problem, so it's not listed.

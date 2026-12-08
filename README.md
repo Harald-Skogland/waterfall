@@ -8,7 +8,7 @@ Live page: https://harald-skogland.github.io/waterfall/
 
 **Waterfall** (hotkey `1`). The columns, left to right:
 1. Foundation
-2. Alias · generic (primary, secondary, neutral, basic)
+2. Alias · generic (primary, secondary, tertiary, neutral, red, basic)
 3. Alias · multipurpose
 4. Mapped (every mapped token outside `components/`)
 5. Components (`components/`, which may source from Mapped)

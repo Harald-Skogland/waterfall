@@ -1,11 +1,12 @@
-// Unit tests for src/codesyntax.js against the real snapshot in src/data.js.
+// Unit tests for src/codesyntax.js against a frozen snapshot (tests/fixture-data.js,
+// the Playground data of 6 Nov 2026), so refreshing src/data.js never breaks them.
 // Run: node --test tests/*.test.js
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 
 globalThis.window = {};
-require(path.join(__dirname, "../src/data.js"));
+require(path.join(__dirname, "fixture-data.js"));
 const CS = require(path.join(__dirname, "../src/codesyntax.js"));
 const m = CS.buildModel(window.WATERFALL);
 // key of the token with this name; Foundation and Alias share some names, so prefer the given tier

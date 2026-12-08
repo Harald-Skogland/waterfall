@@ -1,12 +1,12 @@
-// Read-only export of the color variables in the Scarlet Playground Figma file.
-// Run with the Figma MCP `use_figma` tool (fileKey oCjWQuQcYhos1Y9iW77TVs).
+// Read-only export of the color variables in the Gaia UI Kit 2.0 Figma file (G2 branch).
+// Run with the Figma MCP `use_figma` tool (fileKey Km9gQRwloRaz27Js15EOlH, the G2 branch of oCjWQuQcYhos1Y9iW77TVs).
 //
 // Run it four times, once per PART: "F", "A", "M1", "M2".
 // Each call reads ONE collection, one variable at a time by ID. It never loads
 // every variable in the file: those heavy calls time out on this file
 // ("The connector's server returned an error").
 // Only foundation, alias and mapped are read; .admin, .responsive,
-// .AG Grid adapter and corner radius are never touched.
+// .AG Grid adapter, .unused and corner radius are never touched.
 //
 // Each call returns rows joined by "|", with fields joined by "=":
 //   F:  id = name = RRGGBB[AA]               = scopes = hidden = WEB = ANDROID = iOS
@@ -15,6 +15,9 @@
 // scopes: short codes joined by "," (all, fills, frame, shape, text, stroke, effect);
 // hidden: "1" when the variable is hidden from publishing, else empty;
 // WEB / ANDROID / iOS: the variable's code syntax for that platform.
+// Every row ends with one more field: the Figma description (with |, = and
+// line breaks turned into spaces). convert-export.js uses it only for tokens
+// that have no description in the current src/data.js yet.
 // A ref is "@<variable id>", "@<variable id>%<opacity>" for an alias with an
 // opacity override, or "#RRGGBB[AA]" for a raw value. Ids have the
 // "VariableID:" prefix removed. Names have the "color-foundation/",
@@ -43,7 +46,8 @@ const ref = x => {
 };
 const SC = { ALL_SCOPES: "all", ALL_FILLS: "fills", FRAME_FILL: "frame", SHAPE_FILL: "shape", TEXT_FILL: "text", STROKE_COLOR: "stroke", EFFECT_COLOR: "effect" };
 const meta = v => [(v.scopes || []).map(x => SC[x] || x).join(","), v.hiddenFromPublishing ? "1" : "",
-  ...["WEB", "ANDROID", "iOS"].map(p => (v.codeSyntax && v.codeSyntax[p]) || "")];
+  ...["WEB", "ANDROID", "iOS"].map(p => (v.codeSyntax && v.codeSyntax[p]) || ""),
+  (v.description || "").replace(/[|=\s]+/g, " ").trim()];
 
 let ids = col.variableIds;
 if (PART === "M1" || PART === "M2") { const half = Math.ceil(ids.length / 2); ids = PART === "M1" ? ids.slice(0, half) : ids.slice(half); }
