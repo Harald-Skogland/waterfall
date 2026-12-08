@@ -77,9 +77,10 @@ The export is read only. **Never change variables in Figma as part of work on th
 ## Design decisions the user made (keep them)
 **Theme and colors**
 - The page is light theme only, on purpose, even in dark OS mode.
+- **G2 styling (8 Dec 2026, user-approved mapping):** page Paper `#F2F3F5` (`surface/default/page`), panels White, hover/tab track N10, text N100, secondary text N70, lines N20, connection lines N30, headings in Inter (G2 Headline), tabs styled like the G2 segmented control (White chip on N10 track, 4px radius), Problem flags on `surface/alert/*` tints with N100 text. The selected route is Purple 70 `#791D9E` with a Purple 10 tint (`border/selected/row`, `surface/selected/row`); on black, Purple 90 tint with a Purple 30 outline.
 - Dark columns use a basic/black background.
-- Token names on white are `#7A6E6D`; folder headers are grey/100 `#141414`.
-- On black it's reversed: folder headers `#ECECEC`, token names `#A39796`.
+- Token names on white are neutral/70 `#4A4D54`; folder headers are neutral/100 `#121417`.
+- On black it's reversed: folder headers neutral/10 `#E9EBF0`, token names neutral/40 `#90949C`.
 - The selected route uses full ink.
 
 **Swatches and fading**
@@ -109,7 +110,7 @@ The export is read only. **Never change variables in Figma as part of work on th
   - **Whole theme** (top of the tree) previews exactly what Copy all copies (full file, unfiltered); its header button reads Copy all.
   - Lines show a "Copy" badge at the far right on hover, which turns into "Copied" on click. The View arrival highlight is a blue band with a left accent bar, held for 4 s.
   - All copying goes through `copyText()`, which uses the Clipboard API and falls back to a hidden textarea + `execCommand` where the API is blocked (sandboxed frames, the app's browser pane).
-  - The code pane is IDE style and always dark (light text on `#141414`, green comments, blue token names), whatever the page theme.
+  - The code pane is IDE style and always dark (light text on `#121417`, green comments, blue token names), whatever the page theme.
   - **Include Dark mode (3) also drives this page.** Unchecked, Definitions are Light only (`defLines(..., { dark: false })`): no Web Dark block, no Android values-night tab, and iOS tokens as single Light colors. A note says so. Checked, all Dark output is back. Names are the same either way.
   - The known Dark = Light utilities (`CodeSyntax.KNOWN_DARK_SAME`: utility red/orange/green/purple in Mapped and Components) always get a Dark entry: in the Web Dark block, the Android night file, and as `Color(light:dark:)` on iOS, even though Dark equals Light. The same pattern drives the Problems page's Notes section.
   - Names output carries folder comment headers too (`/* … */` on Web, `// …` on Android/iOS).
