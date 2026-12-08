@@ -495,7 +495,7 @@ M: [["surface/text-selection/selection","F42","F50","var(--ga-color-surface-sele
   const sameAt = (i, g = 0) => { const m = T.M[i]; if (m[1] !== m[2]) return false; const p = parse(m[1]); return !(p && p.t === "M") || (g < 12 && sameAt(p.i, g + 1)); };
   // utility red/orange/green/purple: known Dark = Light, listed under Notes instead of Problems
   const UTIL_SAME = window.CodeSyntax.KNOWN_DARK_SAME; // one definition, shared with the Code syntax output
-  const flagsM = {}; T.M.forEach((m, i) => flagsM["M" + i] = flagsM["D" + i] = { same: sameAt(i), skip: skips(m[1]) || skips(m[2]), nocs: !m[3], dup: !!m[3] && csMap[norm(m[3])].length > 1 });
+  const flagsM = {}; T.M.forEach((m, i) => flagsM["M" + i] = flagsM["D" + i] = { same: sameAt(i), skip: skips(m[1]) || skips(m[2]), nocs: [[m[3], "Web"], [m[7], "Android"], [m[8], "iOS"]].filter(([c]) => !c).map(([, p]) => p).join(", "), dup: !!m[3] && csMap[norm(m[3])].length > 1 });
 
   // ---------- columns ----------
   function groups(keys, sortNum) { const root = { leaves: [], kids: new Map() };
@@ -578,7 +578,7 @@ M: [["surface/text-selection/selection","F42","F50","var(--ga-color-surface-sele
   function feedsHtml(k) { const list = edges.filter(e => e.from === k).map(e => e.to); const uniq = [...new Set(list)];
     if (!uniq.length) return `<span class="muted">Nothing references this.</span>`;
     return `<div class="feeds">` + uniq.map(x => `<button type="button" data-k="${x}">${sw(val[x].css)}<span>${x[0] === "D" ? "M" : x[0]} · ${esc(nameOf(x))}${x[0] === "D" ? " (Dark)" : ""}</span></button>`).join("") + `</div>`; }
-  const flagHtml = (f, k) => [f.skip && '<span class="flag note">skips alias</span>', f.same && (UTIL_SAME.test(nameOf(k)) ? '<span class="flag note">Dark = Light (known)</span>' : '<span class="flag warn">Dark = Light</span>'), f.dup && '<span class="flag info">dup code syntax</span>', f.nocs && '<span class="flag info">no code syntax</span>'].filter(Boolean).join("");
+  const flagHtml = (f, k) => [f.skip && '<span class="flag note">skips alias</span>', f.same && (UTIL_SAME.test(nameOf(k)) ? '<span class="flag note">Dark = Light (known)</span>' : '<span class="flag warn">Dark = Light</span>'), f.dup && '<span class="flag info">dup code syntax</span>', f.nocs && `<span class="flag info">no ${esc(f.nocs)} code syntax</span>`].filter(Boolean).join("");
   // description, scope, hide from publishing, code syntax (Web, Android, iOS)
   function metaHtml(k) { const m = metaOf(k), none = '<span class="muted">None</span>';
     const sc = m.scopes ? m.scopes.split(",").map(x => `<span class="chip">${esc(SCOPE_LABEL[x] || x)}</span>`).join("") : none;
@@ -618,7 +618,7 @@ M: [["surface/text-selection/selection","F42","F50","var(--ga-color-surface-sele
     P.push(["Dark = Light", "warn", all.filter(k => flagsM[k].same && !UTIL_SAME.test(nameOf(k))), "Dark points at the same source as Light, so these tokens do not change in Dark mode."]);
     const dup = Object.entries(csMap).filter(([, l]) => l.length > 1);
     P.push(["Duplicate code syntax", "info", dup.flatMap(([, l]) => l), dup.length ? dup.length + " code syntax values are used by more than one variable: " + dup.map(([c]) => c).join(", ") + "." : "No code syntax value is used by more than one variable."]);
-    P.push(["Mapped tokens without code syntax", "info", all.filter(k => flagsM[k].nocs), "No WEB code syntax is set."]);
+    P.push(["Mapped tokens without code syntax", "info", all.filter(k => flagsM[k].nocs), "Web, Android or iOS code syntax is missing (any one of the three counts)."]);
     N.push(["Aliases not used by any mapped token", "note", [...AG, ...AM].filter(k => !used.has(k)), "Nothing in Mapped reaches these, directly or through another alias."]);
     // Overview: which Figma collections the waterfall reads, and which it leaves out
     const ORDER = ["foundation", "alias", "mapped"], C = D.C || [];
