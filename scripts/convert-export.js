@@ -69,8 +69,11 @@ for (const t of ["A", "M"]) {
 }
 
 const label = process.argv[3] || OLD.snapshot;
+// collections overview (from export-rest.js); kept from the current data.js when the export has none
+const cFile = path.join(dir, "collections.json");
+const COLS = fs.existsSync(cFile) ? JSON.parse(fs.readFileSync(cFile, "utf8")) : (OLD.C || []);
 const q = JSON.stringify;
 fs.writeFileSync(path.join(root, "src/data.js"),
-  `window.WATERFALL = {\nsnapshot: ${q(label)},\nF: ${q(NEW.F)},\nA: ${q(NEW.A)},\nM: ${q(NEW.M)}\n};\n`);
+  `window.WATERFALL = {\nsnapshot: ${q(label)},\nC: ${q(COLS)},\nF: ${q(NEW.F)},\nA: ${q(NEW.A)},\nM: ${q(NEW.M)}\n};\n`);
 console.log(`Wrote src/data.js: ${NEW.F.length} foundation, ${NEW.A.length} alias, ${NEW.M.length} mapped`);
 console.log(changes.length ? changes.join("\n") : "No color, code-syntax or name changes (order may differ).");

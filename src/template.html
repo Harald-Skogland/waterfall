@@ -208,6 +208,8 @@ button, input { font: inherit; color: inherit; }
 .card button:hover { background: var(--sunk); }
 .card button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: #4A4D54; }
 .card button:hover span { color: var(--ink); }
+.card.coll .kv1 { padding: 3px 4px; color: #4A4D54; }
+.card.coll .kv1:nth-of-type(1) { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 
@@ -436,7 +438,7 @@ button, input { font: inherit; color: inherit; }
     el.innerHTML = h; el.scrollTop = 0; }
 
   // ---------- problems ----------
-  // Problems page: two groups, Problems first, then Notes (listed for reference, not issues)
+  // Problems page: two groups, Problems and Overview first (the checks, then Variables used / omitted), then Notes (listed for reference, not issues)
   function problems() { const P = [], N = [];
     const all = MK; N.push(["Mapped tokens that skip Alias", "note", all.filter(k => flagsM[k].skip), "These point straight at a foundation color or a raw value in Light or Dark instead of an alias. Listed for reference; not treated as a problem."]);
     const utilSame = all.filter(k => UTIL_SAME.test(nameOf(k)) && flagsM[k].same);
@@ -448,14 +450,26 @@ button, input { font: inherit; color: inherit; }
     P.push(["Duplicate code syntax", "info", dup.flatMap(([, l]) => l), dup.length ? dup.length + " code syntax values are used by more than one variable: " + dup.map(([c]) => c).join(", ") + "." : "No code syntax value is used by more than one variable."]);
     P.push(["Mapped tokens without code syntax", "info", all.filter(k => flagsM[k].nocs), "No WEB code syntax is set."]);
     N.push(["Aliases not used by any mapped token", "note", [...AG, ...AM].filter(k => !used.has(k)), "Nothing in Mapped reaches these, directly or through another alias."]);
-    return [["Problems", P], ["Notes", N]]; }
+    // Overview: which Figma collections the waterfall reads, and which it leaves out
+    const ORDER = ["foundation", "alias", "mapped"], C = D.C || [];
+    const usedC = C.filter(c => c[8]).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])), omitC = C.filter(c => !c[8]).sort((a, b) => a[0].localeCompare(b[0]));
+    P.push(["Variables used", "note", usedC, "The Figma collections this waterfall reads. Only color variables are shown; number and string variables in them are left out.", "coll"]);
+    P.push(["Variables omitted", "note", omitC, "Collections in the file that this waterfall does not read: they sit outside the Foundation → Alias → Mapped chain.", "coll"]);
+    return [["Problems and Overview", P], ["Notes", N]]; }
   function renderProblems() { const G = problems();
     const item = k => `<button type="button" data-k="${k}" title="${esc(nameOf(k))}">${sw(val[k].css)}<span>${esc(nameOf(k).split("/").pop())}</span></button>`;
     const card = (title, keys) => `<div class="card"><h3 title="${esc(title)}">${esc(title)}</h3>${keys.map(item).join("")}</div>`;
     // cards per folder (Alias and Mapped kept apart); duplicate code syntax gets one card per shared value instead
     const byFolder = keys => ["A", "M"].flatMap(t => groups(keys.filter(k => k[0] === t), false).map(g => card((t === "A" ? "Alias · " : "Mapped · ") + (g.path || "(root)"), g.items)));
     const dup = Object.entries(csMap).filter(([, l]) => l.length > 1);
-    const section = ([t, lv, keys, txt]) => { const cards = !keys.length ? '<span class="muted">None</span>' : t === "Duplicate code syntax" ? dup.map(([c, l]) => card(c, l)).join("") : byFolder(keys).join("");
+    // one card per collection: modes, variable counts by type, publishing
+    const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+    const collCard = ([name, modes, total, color, num, str, bool, hidden, used]) => {
+      const kinds = [[color, "color"], [num, "number"], [str, "string"], [bool, "boolean"]].filter(([n]) => n).map(([n, w]) => n + " " + w);
+      const rows = [plural(total, "variable") + (kinds.length ? ": " + kinds.join(", ") : ""), (modes.includes(",") ? "Modes: " : "Mode: ") + modes,
+        used ? (color === total ? "All shown" : plural(color, "color variable") + " shown, " + (total - color) + " left out") : "Not shown", hidden ? "Hidden from publishing" : "Published"];
+      return `<div class="card coll"><h3 title="${esc(name)}">${esc(name)}</h3>${rows.map(r => `<div class="kv1">${esc(r)}</div>`).join("")}</div>`; };
+    const section = ([t, lv, keys, txt, kind]) => { const cards = !keys.length ? '<span class="muted">None</span>' : kind === "coll" ? keys.map(collCard).join("") : t === "Duplicate code syntax" ? dup.map(([c, l]) => card(c, l)).join("") : byFolder(keys).join("");
       return `<section class="prob"><header><h2>${esc(t)}</h2><span class="flag ${lv}">${keys.length}</span></header><p>${esc(txt)}</p><div class="cards">${cards}</div></section>`; };
     $("#v-problems").innerHTML = G.map(([title, list]) => `<div class="pgroup"><h2 class="pghead">${esc(title)}</h2>${list.map(section).join("")}</div>`).join(""); }
 
